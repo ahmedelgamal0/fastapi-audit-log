@@ -2,6 +2,8 @@
 
 Production-grade, reusable audit logging for FastAPI applications.
 
+**Documentation:** https://ahmedelgamal0.github.io/fastapi-audit-log/
+
 ## Features
 
 - **Multi-ORM Support:** SQLAlchemy 2 (async), Tortoise ORM, SQLModel, Beanie (MongoDB), and raw asyncpg.
@@ -90,7 +92,6 @@ config = AuditConfig(
     table_name="audit_logs",
     auto_create_table=True,
     sqlalchemy_pool_size=10,
-    mask_fields=["password", "token"],
 )
 ```
 
@@ -131,17 +132,12 @@ config = AuditConfig(
 config = AuditConfig(
     orm="asyncpg",
     dsn="postgresql://user:pass@localhost:5432/mydb",
-    batch_size=200,
 )
 ```
 
-### Using with Alembic (SQLAlchemy only)
+### Using with Alembic
 
-```python
-# In alembic/env.py — include audit table in your migrations
-from auditlog_fastapi.db.sqlalchemy_table import AuditBase
-target_metadata = [YourBase.metadata, AuditBase.metadata]
-```
+Managing the audit table with Alembic is not supported yet ([#21](https://github.com/ahmedelgamal0/fastapi-audit-log/issues/21)). Let the package create it with `auto_create_table=True`; see [Alembic](https://ahmedelgamal0.github.io/fastapi-audit-log/guide/storage-backends/#alembic) for how to keep it out of autogenerate.
 
 ## Enriching Logs from Routes
 
@@ -192,8 +188,8 @@ Example request:
 | `dsn` | `str` | **Required** | Connection string for the database. |
 | `table_name` | `str` | `"audit_logs"` | Name of the table or collection. |
 | `auto_create_table`| `bool` | `True` | Whether to create the table on startup. |
-| `batch_size` | `int` | `1` | Set > 1 to enable batching (not all backends yet). |
-| `mask_fields` | `list[str]` | `[]` | PII fields to mask in request bodies. |
+| `batch_size` | `int` | `1` | Not implemented yet: entries are saved one at a time ([#12](https://github.com/ahmedelgamal0/fastapi-audit-log/issues/12)). |
+| `mask_fields` | `list[str]` | `[]` | Not applied yet ([#11](https://github.com/ahmedelgamal0/fastapi-audit-log/issues/11)): pass `mask_fields` to `AuditMiddleware` instead. |
 | `on_storage_error`| `Callable` | `None` | Optional callback for storage errors. |
 
 ## Development and Examples

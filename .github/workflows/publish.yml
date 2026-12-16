@@ -1,19 +1,25 @@
+# Release: pushing a tag vX.Y.Z runs the full CI, builds, uploads to PyPI, then creates the
+# GitHub release with generated notes.
+#
+# PyPI trusted publishing (OIDC) is registered for this file name (publish.yml) and the
+# `release` environment. Renaming either breaks publishing until PyPI is updated too.
 name: Publish to PyPI
 
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
 
 jobs:
-  publish:
-    name: Build and publish Python 🐍 distributions 📦 to PyPI
+  ci:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  build:
+    needs: ci
     runs-on: ubuntu-latest
-    environment:
-      name: release
-      url: https://pypi.org/p/auditlog-fastapi
-    permissions:
-      id-token: write  # Mandatory for OIDC (Trusted Publishers)
-      contents: read   # Standard permission to checkout code
     steps:
       - uses: actions/checkout@v4
 
@@ -24,15 +30,64 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "poetry"
 
-      - name: Install dependencies
-        run: poetry install --all-extras
+      - name: Check the tag matches the package version
+        run: |
+          version="$(poetry version --short)"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in pyproject.toml"
+            exit 1
+          fi
 
-      - name: Build package
+      - name: Build
         run: poetry build
 
-      - name: Publish package distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Check distributions
+        run: pipx run twine check --strict dist/*
+
+      - uses: actions/upload-artifact@v4
         with:
-          packages-dir: dist/
+          name: dist
+          path: dist/
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: release
+      url: https://pypi.org/p/auditlog-fastapi
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release created by hand in the GitHub UI also pushes the tag; then just attach the files.
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --clobber
+            exit 0
+          fi
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag
