@@ -34,6 +34,27 @@ jobs:
       - name: Mypy check
         run: poetry run mypy .
 
+  docs:
+    # Builds the MkDocs site strictly: broken links, nav entries or API references fail CI.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Poetry
+        run: pipx install poetry
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "poetry"
+
+      - name: Install dependencies
+        run: poetry install --all-extras --with docs
+
+      - name: Build docs
+        run: poetry run mkdocs build --strict
+
   test:
     runs-on: ubuntu-latest
     strategy:
