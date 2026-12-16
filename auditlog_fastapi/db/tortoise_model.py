@@ -8,8 +8,9 @@ class AuditLog(Model):
     """Tortoise ORM model for audit logs."""
 
     id = fields.UUIDField(primary_key=True)
-    # The entry's own timestamp is stored; entries are written in batches, so
-    # auto_now_add would record flush time instead of request time.
+    # Store the entry's own timestamp (set when the request starts). The entry
+    # is saved after the response is sent, so auto_now_add would record the
+    # save time instead of the request time.
     timestamp = fields.DatetimeField(db_index=True)
     user_id = fields.CharField(max_length=255, null=True, db_index=True)
     username = fields.CharField(max_length=255, null=True)
