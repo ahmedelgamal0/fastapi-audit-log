@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   lint:
@@ -39,6 +40,33 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
+
+    # Real databases for the asyncpg and Beanie storage suites.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: pass
+          POSTGRES_DB: audit_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U user -d audit_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping: 1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      # Fail instead of skipping when a database is unreachable.
+      AUDITLOG_REQUIRE_SERVICES: "1"
+      AUDITLOG_TEST_POSTGRES_DSN: postgresql://user:pass@localhost:5432/audit_db
+      AUDITLOG_TEST_MONGO_DSN: mongodb://localhost:27017/?serverSelectionTimeoutMS=5000
 
     steps:
       - uses: actions/checkout@v4

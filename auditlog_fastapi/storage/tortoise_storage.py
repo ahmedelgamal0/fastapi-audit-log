@@ -1,4 +1,3 @@
-from collections.abc import Iterable
 from typing import Any
 
 from tortoise import Tortoise
@@ -17,15 +16,18 @@ class TortoiseStorage(AuditStorage):
 
     async def startup(self) -> None:
         try:
-            # Use Mapping to fix variance issues
-            modules: dict[str, Iterable[str | Any]] = {
-                "audit": ["auditlog_fastapi.db.tortoise_model"]
-            }
+            # Set the table name before init, which reads it to build queries.
+            self.AuditLog = make_tortoise_model(self.config.table_name)
+
+            modules: dict[str, Any] = {"audit": ["auditlog_fastapi.db.tortoise_model"]}
             if self.config.tortoise_modules:
                 modules.update(self.config.tortoise_modules)
 
-            await Tortoise.init(db_url=self.config.dsn, modules=modules)
-            self.AuditLog = make_tortoise_model(self.config.table_name)
+            await Tortoise.init(
+                db_url=self.config.dsn,
+                modules=modules,
+                _enable_global_fallback=True,
+            )
 
             if self.config.auto_create_table:
                 await Tortoise.generate_schemas(safe=True)
@@ -73,5 +75,28 @@ class TortoiseStorage(AuditStorage):
         if action:
             query = query.filter(action=action)
 
-        db_entries = await query.limit(limit).offset(offset)
-        return [AuditEntry.model_validate(e.__dict__) for e in db_entries]
+        db_entries = (
+            await query.limit(limit)
+            .offset(offset)
+            .values(
+                "id",
+                "timestamp",
+                "user_id",
+                "username",
+                "ip_address",
+                "user_agent",
+                "method",
+                "path",
+                "query_params",
+                "status_code",
+                "request_body",
+                "response_body",
+                "duration_ms",
+                "action",
+                "resource_type",
+                "resource_id",
+                "extra",
+                "error",
+            )
+        )
+        return [AuditEntry.model_validate(e) for e in db_entries]
