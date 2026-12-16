@@ -67,5 +67,7 @@ nav:
       - Reading audit logs: guide/reading-logs.md
       - Storage backends: guide/storage-backends.md
   - API reference: api.md
-  - Contributing: contributing.md
+  - Contributing:
+      - Development: contributing.md
+      - Agent pipeline: agent-pipeline.md
   - Changelog: https://github.com/ahmedelgamal0/fastapi-audit-log/releases
