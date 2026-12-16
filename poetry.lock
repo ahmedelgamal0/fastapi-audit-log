@@ -1474,4 +1474,4 @@ tortoise = ["aiomysql", "aiosqlite", "asyncpg", "tortoise-orm"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<4.0"
-content-hash = "a0f7a53c48e660a70588519681e3264eec6122c4f33022c9174c94d69bc3ca65"
+content-hash = "fa9127d3666a4cc3d51ad8124a94c2f3aeb2fa737810b735a666b8e5d5ea2554"
