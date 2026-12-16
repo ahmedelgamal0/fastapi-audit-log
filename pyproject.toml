@@ -4,6 +4,9 @@ version = "0.3.4"
 description = "Production-grade, reusable audit logging for FastAPI applications."
 authors = ["Ahmed Elgamal <a.elgamal98@outlook.com>"]
 readme = "README.md"
+homepage = "https://github.com/ahmedelgamal0/fastapi-audit-log"
+repository = "https://github.com/ahmedelgamal0/fastapi-audit-log"
+documentation = "https://ahmedelgamal0.github.io/fastapi-audit-log/"
 packages = [{include = "auditlog_fastapi"}]
 
 [tool.poetry.dependencies]
@@ -36,6 +39,10 @@ pytest-cov = "^4.1.0"
 ruff = "^0.3.0"
 mypy = "^1.9.0"
 uvicorn = "^0.29.0"
+
+[tool.poetry.group.docs.dependencies]
+mkdocs-material = ">=9.5"
+mkdocstrings = {version = ">=0.26", extras = ["python"]}
 
 [build-system]
 requires = ["poetry-core"]
