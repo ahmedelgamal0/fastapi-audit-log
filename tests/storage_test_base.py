@@ -116,8 +116,8 @@ class StorageTestBase:
         assert res[0].path == "/a"
 
     async def test_timestamp_round_trip(self, storage: AuditStorage):
-        # Entries are flushed in batches, so storage must keep the entry's own
-        # timestamp rather than the time of the write.
+        # Entries are saved after the response is sent, so storage must keep
+        # the entry's own timestamp rather than the time of the write.
         ts = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=3)
         await storage.save(AuditEntry(method="GET", path="/ts", timestamp=ts))
 
