@@ -2,7 +2,7 @@
 name = "auditlog-fastapi"
 version = "0.3.4"
 description = "Production-grade, reusable audit logging for FastAPI applications."
-authors = ["Ahmed Elgamal <ahmed@example.com>"]
+authors = ["Ahmed Elgamal <a.elgamal98@outlook.com>"]
 readme = "README.md"
 packages = [{include = "auditlog_fastapi"}]
 
