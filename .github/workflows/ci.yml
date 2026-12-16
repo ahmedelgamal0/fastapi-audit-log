@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+  workflow_call: # publish.yml runs the full CI before releasing
+
+permissions:
+  contents: read
 
 jobs:
   lint:

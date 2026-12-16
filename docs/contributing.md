@@ -54,7 +54,23 @@ Pushes to `main` that touch `docs/`, `mkdocs.yml`, the package or `README.md` pu
 
 ## Releasing
 
-1. Bump `version` in `pyproject.toml` in a pull request and merge it.
-2. Publish a GitHub release tagged `vX.Y.Z` on `main`.
+1. Bump `version` in `pyproject.toml` in a pull request (`poetry version patch`, `minor` or `major`) and merge it.
+2. Tag the merge commit on `main` and push the tag:
 
-Publishing the release triggers `publish.yml`, which builds the package and uploads it to PyPI with trusted publishing. No PyPI token is stored in the repository.
+    ```bash
+    git switch main && git pull
+    git tag v0.3.5
+    git push origin v0.3.5
+    ```
+
+Pushing the tag starts `publish.yml`:
+
+1. It runs the full CI: lint, type check, docs build, and tests on every supported Python with PostgreSQL and MongoDB.
+2. It checks that the tag matches the version in `pyproject.toml`, builds, and runs `twine check`.
+3. It uploads to PyPI with trusted publishing; no PyPI token is stored in the repository.
+4. It creates the GitHub release with notes generated from the merged pull requests. Edit the notes afterwards if needed.
+
+If any step fails, nothing after it runs. A failed CI or a version mismatch means nothing reaches PyPI. Fix the problem, delete the tag (`git push origin :v0.3.5`), and tag again.
+
+!!! warning "Don't rename `publish.yml` or the `release` environment"
+    PyPI trusts uploads only from this workflow file in this environment.
