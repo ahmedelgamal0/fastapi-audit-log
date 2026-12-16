@@ -90,8 +90,11 @@ class AsyncpgStorage(AuditStorage):
     def _from_row(self, row: asyncpg.Record) -> AuditEntry:
         data = dict(row)
         for field in ["query_params", "request_body", "response_body", "extra"]:
-            if isinstance(data.get(field), str):
-                data[field] = json.loads(data[field])
+            val = data.get(field)
+            if isinstance(val, str):
+                data[field] = json.loads(val)
+            elif val is None and field in ["query_params", "extra"]:
+                data[field] = {}
         return AuditEntry.model_validate(data)
 
     async def save(self, entry: AuditEntry) -> None:
