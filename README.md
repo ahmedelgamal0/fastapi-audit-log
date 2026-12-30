@@ -53,6 +53,15 @@ poetry add "auditlog-fastapi[mongodb]"
 
 ## Quick Start (SQLAlchemy + SQLite)
 
+Start in an empty directory and activate a fresh Python 3.11+ virtual environment.
+
+```bash
+python -m pip install "auditlog-fastapi[sqlalchemy]" uvicorn
+```
+
+The `sqlalchemy` extra installs SQLAlchemy and the async SQLite driver
+(`aiosqlite`). Uvicorn serves the app. Save the following as `main.py`.
+
 ```python
 from fastapi import FastAPI
 from auditlog_fastapi import AuditMiddleware, AuditConfig, create_audit_lifespan
@@ -78,6 +87,29 @@ app.add_middleware(
 async def root():
     return {"message": "Hello World"}
 ```
+
+Start the server in the same directory.
+
+```bash
+uvicorn main:app
+```
+
+Once startup completes, send one request from a second terminal.
+
+```bash
+curl -fsS http://127.0.0.1:8000/
+```
+
+Expect `{"message":"Hello World"}`. Back in the first terminal, press Ctrl+C
+and wait for shutdown to finish the background write. Check `audit.db` with
+Python's built-in SQLite module.
+
+```bash
+python -c "import sqlite3; print(sqlite3.connect('file:audit.db?mode=ro', uri=True).execute('SELECT method, path, status_code FROM audit_logs').fetchall())"
+```
+
+After one request, a fresh `audit.db` should contain one row, shown as
+`[('GET', '/', 200)]`. Each additional request can add another row.
 
 ## User Configuration Guide
 
